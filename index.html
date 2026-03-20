@@ -1,1 +1,639 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GastosClaros</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:     #0c0e14;
+  --bg2:    #12151f;
+  --bg3:    #181c28;
+  --bd:     #1f2435;
+  --bd2:    #272d3f;
+  --tx:     #eef0f8;
+  --tx2:    #7b85a0;
+  --tx3:    #454e66;
+  --ac:     #6c63ff;
+  --green:  #4ecba3;
+  --red:    #ff5c6a;
+  --r:      10px;
+  --r2:     16px;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--tx);
+  min-height: 100vh;
+}
+
+/* ── AUTH ── */
+#auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(108,99,255,.13) 0%, transparent 70%);
+}
+
+.auth-box { width: 100%; max-width: 380px; animation: fadeUp .45s ease both; }
+
+.brand { text-align: center; margin-bottom: 28px; }
+
+.brand-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px;
+  background: linear-gradient(135deg, var(--ac) 0%, #a78bfa 100%);
+  border-radius: 14px; font-size: 24px; margin-bottom: 12px;
+  box-shadow: 0 8px 24px rgba(108,99,255,.4);
+}
+
+.brand h1 { font-size: 24px; font-weight: 800; letter-spacing: -.4px; }
+.brand p  { color: var(--tx2); font-size: 14px; margin-top: 4px; }
+
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--bd);
+  border-radius: var(--r2);
+  padding: 28px;
+}
+
+.tabs {
+  display: flex; background: var(--bg3);
+  border-radius: var(--r); padding: 4px; gap: 4px;
+  margin-bottom: 22px;
+}
+
+.tab {
+  flex: 1; padding: 9px; border: none;
+  background: transparent; border-radius: 7px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px; font-weight: 600;
+  color: var(--tx2); cursor: pointer; transition: .18s;
+}
+
+.tab.on {
+  background: var(--bg2); color: var(--tx);
+  box-shadow: 0 1px 8px rgba(0,0,0,.5);
+}
+
+.field { margin-bottom: 14px; }
+
+.field label {
+  display: block; font-size: 12px; font-weight: 700;
+  color: var(--tx2); text-transform: uppercase;
+  letter-spacing: .06em; margin-bottom: 6px;
+}
+
+.inp {
+  width: 100%; padding: 11px 14px;
+  background: var(--bg3); border: 1px solid var(--bd2);
+  border-radius: var(--r);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px; color: var(--tx);
+  outline: none; transition: .18s;
+}
+
+.inp:focus {
+  border-color: var(--ac);
+  box-shadow: 0 0 0 3px rgba(108,99,255,.15);
+}
+
+.inp::placeholder { color: var(--tx3); }
+
+.btn-main {
+  display: block; width: 100%; padding: 12px;
+  border: none; border-radius: var(--r);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--ac) 0%, #8b63ff 100%);
+  box-shadow: 0 4px 16px rgba(108,99,255,.35);
+  transition: .18s;
+}
+
+.btn-main:hover  { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,.45); }
+.btn-main:active { transform: none; }
+.btn-main:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+.notice {
+  display: none; margin-top: 12px; padding: 10px 14px;
+  border-radius: var(--r); font-size: 13px; text-align: center;
+}
+.notice.err { display: block; background: rgba(255,92,106,.1);  color: var(--red);   border: 1px solid rgba(255,92,106,.25); }
+.notice.ok  { display: block; background: rgba(78,203,163,.1);  color: var(--green); border: 1px solid rgba(78,203,163,.25); }
+
+/* ── APP ── */
+#app { display: none; min-height: 100vh; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  height: 58px; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(12,14,20,.9); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--bd);
+}
+
+.tlogo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; }
+
+.tlogo-icon {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--ac), #a78bfa);
+  border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px;
+}
+
+.tright { display: flex; align-items: center; gap: 12px; }
+
+.temail { font-size: 12px; color: var(--tx2); font-family: 'JetBrains Mono', monospace; }
+
+.btn-sm {
+  padding: 6px 14px; border: 1px solid var(--bd2);
+  background: transparent; border-radius: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px; font-weight: 600; color: var(--tx2); cursor: pointer; transition: .18s;
+}
+.btn-sm:hover { border-color: var(--red); color: var(--red); }
+
+.wrap { max-width: 820px; margin: 0 auto; padding: 32px 20px; }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+@media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr; } }
+
+.stat {
+  background: var(--bg2); border: 1px solid var(--bd);
+  border-radius: var(--r2); padding: 18px 20px;
+  animation: fadeUp .4s ease both;
+}
+.stat:nth-child(2) { animation-delay: .06s; }
+.stat:nth-child(3) { animation-delay: .12s; }
+
+.stat-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--tx3); margin-bottom: 8px; }
+.stat-val { font-size: 22px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+.stat-val.ac { color: var(--ac); }
+
+/* FORM CARD */
+.form-card {
+  background: var(--bg2); border: 1px solid var(--bd);
+  border-radius: var(--r2); padding: 24px; margin-bottom: 20px;
+  animation: fadeUp .4s ease .18s both;
+}
+.form-card h2 { font-size: 15px; font-weight: 700; margin-bottom: 18px; }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 12px; align-items: end;
+}
+@media (max-width: 640px) {
+  .form-row { grid-template-columns: 1fr 1fr; }
+  .form-row .btn-wrap { grid-column: 1 / -1; }
+}
+
+.btn-add {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 11px 22px; border: none; border-radius: var(--r);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--ac), #8b63ff);
+  box-shadow: 0 4px 14px rgba(108,99,255,.3);
+  transition: .18s; white-space: nowrap; width: 100%;
+}
+.btn-add:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(108,99,255,.4); }
+.btn-add:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* TABLE CARD */
+.table-card {
+  background: var(--bg2); border: 1px solid var(--bd);
+  border-radius: var(--r2); overflow: hidden;
+  animation: fadeUp .4s ease .24s both;
+}
+
+.table-head {
+  padding: 16px 20px; border-bottom: 1px solid var(--bd);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.table-head h2 { font-size: 15px; font-weight: 700; }
+
+.badge { font-size: 11px; font-weight: 700; padding: 3px 10px; background: var(--bg3); border-radius: 20px; color: var(--tx2); }
+
+table { width: 100%; border-collapse: collapse; }
+
+thead th {
+  padding: 11px 18px; text-align: left;
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--tx3);
+  background: var(--bg3); border-bottom: 1px solid var(--bd);
+}
+
+tbody tr { border-bottom: 1px solid var(--bd); transition: background .12s; }
+tbody tr:last-child { border: none; }
+tbody tr:hover { background: var(--bg3); }
+tbody td { padding: 13px 18px; font-size: 14px; }
+
+.mono { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+.red  { color: var(--red); font-weight: 500; }
+.dim  { color: var(--tx2); }
+
+.del-btn {
+  background: none; border: none; color: var(--tx3);
+  cursor: pointer; padding: 5px 8px; border-radius: 6px;
+  font-size: 14px; transition: .14s;
+}
+.del-btn:hover { background: rgba(255,92,106,.12); color: var(--red); }
+
+.empty { padding: 52px 20px; text-align: center; color: var(--tx3); }
+.empty .ico { font-size: 34px; margin-bottom: 10px; }
+.empty p { font-size: 14px; }
+
+.total-row {
+  padding: 16px 20px; border-top: 1px solid var(--bd);
+  display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  background: var(--bg3);
+}
+.total-lbl { font-size: 13px; font-weight: 700; color: var(--tx2); text-transform: uppercase; letter-spacing: .06em; }
+.total-val { font-size: 22px; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--ac); }
+
+.spin {
+  display: inline-block; width: 15px; height: 15px;
+  border: 2px solid var(--bd2); border-top-color: var(--ac);
+  border-radius: 50%; animation: spin .7s linear infinite;
+  vertical-align: middle; margin-right: 6px;
+}
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes spin   { to { transform: rotate(360deg); } }
+
+@media (max-width: 420px) {
+  .temail { display: none; }
+  thead th:nth-child(3), tbody td:nth-child(3) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth">
+  <div class="auth-box">
+    <div class="brand">
+      <div class="brand-icon">💰</div>
+      <h1>GastosClaros</h1>
+      <p>Controlá tus finanzas sin complicaciones</p>
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab on" id="tab-in" onclick="setTab('in')">Iniciar sesión</button>
+        <button class="tab"    id="tab-up" onclick="setTab('up')">Registrarse</button>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input class="inp" type="email" id="a-email" placeholder="tu@email.com">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input class="inp" type="password" id="a-pass" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter') doAuth()">
+      </div>
+      <button class="btn-main" id="a-btn" onclick="doAuth()">Entrar</button>
+      <div class="notice" id="a-notice"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav class="topbar">
+    <div class="tlogo">
+      <div class="tlogo-icon">💰</div>
+      GastosClaros
+    </div>
+    <div class="tright">
+      <span class="temail" id="t-email"></span>
+      <button class="btn-sm" onclick="doLogout()">Salir</button>
+    </div>
+  </nav>
+
+  <div class="wrap">
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-lbl">Total gastos</div>
+        <div class="stat-val ac" id="s-total">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Registros</div>
+        <div class="stat-val" id="s-count">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-lbl">Promedio</div>
+        <div class="stat-val" id="s-avg">$0</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h2>Agregar gasto</h2>
+      <div class="form-row">
+        <div class="field" style="margin:0">
+          <label>Concepto</label>
+          <input class="inp" type="text" id="f-concepto" placeholder="Ej: Supermercado">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Monto ($)</label>
+          <input class="inp" type="number" id="f-monto" placeholder="0.00" min="0" step="0.01">
+        </div>
+        <div class="field" style="margin:0">
+          <label>Fecha</label>
+          <input class="inp" type="date" id="f-fecha">
+        </div>
+        <div class="btn-wrap">
+          <button class="btn-add" id="f-btn" onclick="addGasto()">+ Guardar</button>
+        </div>
+      </div>
+      <div class="notice" id="f-notice"></div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-head">
+        <h2>Mis gastos</h2>
+        <span class="badge" id="tbl-badge">0 registros</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Concepto</th>
+            <th>Monto</th>
+            <th>Fecha</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body">
+          <tr>
+            <td colspan="4" style="padding:32px;text-align:center;color:var(--tx3)">
+              <span class="spin"></span>Cargando...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="total-row">
+        <span class="total-lbl">Total</span>
+        <span class="total-val" id="tbl-total">$0,00</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+
+  var SUPA_URL = 'https://lgiyfqbozoudvddjhrkr.supabase.co';
+  var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxnaXlmcWJvem91ZHZkZGpocmtyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwMjQ2MTUsImV4cCI6MjA4OTYwMDYxNX0.DStUNciFf-RBmwX4pbt7DatuJjQIRdMRHCdeiKz0fD0';
+  var sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+  var currentUser = null;
+  var gastos = [];
+  var mode = 'in';
+
+  /* ── AUTH TABS ── */
+  window.setTab = function (m) {
+    mode = m;
+    document.getElementById('tab-in').className = 'tab' + (m === 'in' ? ' on' : '');
+    document.getElementById('tab-up').className = 'tab' + (m === 'up' ? ' on' : '');
+    document.getElementById('a-btn').textContent = (m === 'in') ? 'Entrar' : 'Crear cuenta';
+    clearMsg('a-notice');
+  };
+
+  /* ── DO AUTH ── */
+  window.doAuth = async function () {
+    var email = document.getElementById('a-email').value.trim();
+    var pass  = document.getElementById('a-pass').value;
+
+    if (!email || !pass) {
+      showMsg('a-notice', 'Completá todos los campos.', 'err');
+      return;
+    }
+
+    var btn = document.getElementById('a-btn');
+    btn.disabled = true;
+    btn.textContent = 'Espera...';
+    clearMsg('a-notice');
+
+    var res;
+    if (mode === 'in') {
+      res = await sb.auth.signInWithPassword({ email: email, password: pass });
+    } else {
+      res = await sb.auth.signUp({ email: email, password: pass });
+    }
+
+    btn.disabled = false;
+    btn.textContent = (mode === 'in') ? 'Entrar' : 'Crear cuenta';
+
+    if (res.error) {
+      var txt = res.error.message || 'Error al autenticar.';
+      if (txt.indexOf('Invalid') !== -1) { txt = 'Email o contraseña incorrectos.'; }
+      if (txt.indexOf('already') !== -1) { txt = 'Este email ya tiene una cuenta.'; }
+      showMsg('a-notice', txt, 'err');
+      return;
+    }
+
+    if (mode === 'up' && res.data.user && !res.data.session) {
+      showMsg('a-notice', 'Cuenta creada. Revisá tu email para confirmar.', 'ok');
+    }
+  };
+
+  /* ── LOGOUT ── */
+  window.doLogout = async function () {
+    await sb.auth.signOut();
+    document.getElementById('app').style.display  = 'none';
+    document.getElementById('auth').style.display = 'flex';
+    currentUser = null;
+    gastos = [];
+  };
+
+  /* ── AUTH LISTENER ── */
+  sb.auth.onAuthStateChange(function (event, session) {
+    if (session && session.user) {
+      currentUser = session.user;
+      document.getElementById('auth').style.display = 'none';
+      document.getElementById('app').style.display  = 'block';
+      document.getElementById('t-email').textContent = currentUser.email;
+      document.getElementById('f-fecha').value = getToday();
+      loadGastos();
+    }
+  });
+
+  /* ── LOAD ── */
+  async function loadGastos() {
+    setLoading();
+    var res = await sb
+      .from('gastos')
+      .select('id, concepto, monto, fecha')
+      .eq('user_id', currentUser.id)
+      .order('fecha', { ascending: false });
+
+    if (res.error) {
+      document.getElementById('tbl-body').innerHTML =
+        '<tr><td colspan="4" style="padding:28px;text-align:center;color:var(--red)">Error al cargar. Recargá la página.</td></tr>';
+      return;
+    }
+
+    gastos = res.data || [];
+    renderAll();
+  }
+
+  /* ── ADD ── */
+  window.addGasto = async function () {
+    var concepto = document.getElementById('f-concepto').value.trim();
+    var monto    = parseFloat(document.getElementById('f-monto').value);
+    var fecha    = document.getElementById('f-fecha').value;
+
+    if (!concepto) {
+      showMsg('f-notice', 'Escribí un concepto.', 'err');
+      return;
+    }
+    if (!monto || monto <= 0) {
+      showMsg('f-notice', 'Ingresá un monto mayor a 0.', 'err');
+      return;
+    }
+    if (!fecha) {
+      showMsg('f-notice', 'Seleccioná una fecha.', 'err');
+      return;
+    }
+
+    clearMsg('f-notice');
+
+    var btn = document.getElementById('f-btn');
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    var res = await sb.from('gastos').insert({
+      user_id:  currentUser.id,
+      concepto: concepto,
+      monto:    monto,
+      fecha:    fecha
+    }).select().single();
+
+    btn.disabled = false;
+    btn.textContent = '+ Guardar';
+
+    if (res.error) {
+      showMsg('f-notice', 'Error al guardar. Intentá de nuevo.', 'err');
+      return;
+    }
+
+    gastos.unshift(res.data);
+    document.getElementById('f-concepto').value = '';
+    document.getElementById('f-monto').value    = '';
+    renderAll();
+  };
+
+  /* ── DELETE ── */
+  window.delGasto = async function (id) {
+    if (!confirm('¿Eliminar este gasto?')) { return; }
+    var res = await sb.from('gastos').delete().eq('id', id);
+    if (res.error) { alert('Error al eliminar.'); return; }
+    gastos = gastos.filter(function (g) { return g.id !== id; });
+    renderAll();
+  };
+
+  /* ── RENDER ── */
+  function renderAll() {
+    renderTable();
+    renderStats();
+  }
+
+  function renderTable() {
+    var tbody = document.getElementById('tbl-body');
+    var n = gastos.length;
+
+    document.getElementById('tbl-badge').textContent = n + (n === 1 ? ' registro' : ' registros');
+
+    var total = 0;
+    for (var k = 0; k < gastos.length; k++) {
+      total += parseFloat(gastos[k].monto);
+    }
+
+    document.getElementById('tbl-total').textContent =
+      '$' + total.toLocaleString('es-AR', { minimumFractionDigits: 2 });
+
+    if (n === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="4"><div class="empty">' +
+        '<div class="ico">🧾</div>' +
+        '<p>No hay gastos registrados todavía.<br>Usá el formulario de arriba para agregar uno.</p>' +
+        '</div></td></tr>';
+      return;
+    }
+
+    var rows = '';
+    for (var i = 0; i < gastos.length; i++) {
+      var g   = gastos[i];
+      var amt = parseFloat(g.monto).toLocaleString('es-AR', { minimumFractionDigits: 2 });
+      var fch = g.fecha ? String(g.fecha).substring(0, 10) : '—';
+      rows += '<tr>';
+      rows += '<td>' + esc(g.concepto) + '</td>';
+      rows += '<td class="mono red">$' + amt + '</td>';
+      rows += '<td class="mono dim">' + fch + '</td>';
+      rows += '<td><button class="del-btn" onclick="delGasto(\'' + g.id + '\')">✕</button></td>';
+      rows += '</tr>';
+    }
+    tbody.innerHTML = rows;
+  }
+
+  function renderStats() {
+    var total = 0;
+    for (var i = 0; i < gastos.length; i++) {
+      total += parseFloat(gastos[i].monto);
+    }
+    var avg = gastos.length ? (total / gastos.length) : 0;
+
+    document.getElementById('s-total').textContent =
+      '$' + total.toLocaleString('es-AR', { minimumFractionDigits: 2 });
+    document.getElementById('s-count').textContent = gastos.length;
+    document.getElementById('s-avg').textContent =
+      '$' + avg.toLocaleString('es-AR', { minimumFractionDigits: 2 });
+  }
+
+  function setLoading() {
+    document.getElementById('tbl-body').innerHTML =
+      '<tr><td colspan="4" style="padding:32px;text-align:center;color:var(--tx3)">' +
+      '<span class="spin"></span>Cargando...</td></tr>';
+  }
+
+  /* ── UTILS ── */
+  function showMsg(id, txt, type) {
+    var el = document.getElementById(id);
+    el.textContent = txt;
+    el.className = 'notice ' + type;
+  }
+
+  function clearMsg(id) {
+    var el = document.getElementById(id);
+    el.textContent = '';
+    el.className = 'notice';
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function getToday() {
+    var d   = new Date();
+    var m   = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+}());
+</script>
+</body>
+</html>
